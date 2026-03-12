@@ -1,0 +1,7 @@
+/Users/chenjinglin/Projects/Java/MQTTX/smart-home/smart-home-common/src/main/java/com/smarthome/common/entity/ControlRecord.java
+/Users/chenjinglin/Projects/Java/MQTTX/smart-home/smart-home-common/src/main/java/com/smarthome/common/vo/Result.java
+/Users/chenjinglin/Projects/Java/MQTTX/smart-home/smart-home-common/src/main/java/com/smarthome/common/dto/DeviceDTO.java
+/Users/chenjinglin/Projects/Java/MQTTX/smart-home/smart-home-common/src/main/java/com/smarthome/common/entity/Device.java
+/Users/chenjinglin/Projects/Java/MQTTX/smart-home/smart-home-common/src/main/java/com/smarthome/common/mapper/ControlRecordMapper.java
+/Users/chenjinglin/Projects/Java/MQTTX/smart-home/smart-home-common/src/main/java/com/smarthome/common/dto/ControlDTO.java
+/Users/chenjinglin/Projects/Java/MQTTX/smart-home/smart-home-common/src/main/java/com/smarthome/common/mapper/DeviceMapper.java

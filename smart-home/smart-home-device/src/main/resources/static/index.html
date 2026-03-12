@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能家居控制系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        
+        .container {
+            padding: 20px;
+            max-width: 1920px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 36px;
+            color: #00ffff;
+            text-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            letter-spacing: 4px;
+        }
+        
+        .header .subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 25% 50% 25%;
+            gap: 20px;
+        }
+        
+        .panel {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .panel-title {
+            font-size: 18px;
+            color: #00ffff;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+            margin-bottom: 15px;
+        }
+        
+        .device-card {
+            background: linear-gradient(145deg, rgba(0, 100, 150, 0.3), rgba(0, 50, 80, 0.5));
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+        
+        .device-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 255, 255, 0.3);
+        }
+        
+        .device-card.offline {
+            opacity: 0.6;
+        }
+        
+        .device-name {
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        
+        .device-type {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 8px;
+        }
+        
+        .device-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        
+        .device-status.online {
+            background: rgba(0, 255, 0, 0.2);
+            color: #00ff00;
+            border: 1px solid #00ff00;
+        }
+        
+        .device-status.offline {
+            background: rgba(255, 0, 0, 0.2);
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+        
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .control-section {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .control-section h3 {
+            color: #00ffff;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .control-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .control-btn {
+            padding: 10px 20px;
+            border: 1px solid rgba(0, 255, 255, 0.5);
+            border-radius: 5px;
+            background: rgba(0, 100, 150, 0.3);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        .control-btn:hover {
+            background: rgba(0, 255, 255, 0.3);
+            border-color: #00ffff;
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .control-btn.danger {
+            border-color: rgba(255, 100, 100, 0.5);
+            background: rgba(150, 50, 50, 0.3);
+        }
+        
+        .control-btn.danger:hover {
+            background: rgba(255, 100, 100, 0.3);
+            border-color: #ff6464;
+        }
+        
+        .chart-container {
+            height: 250px;
+            margin-bottom: 15px;
+        }
+        
+        .chart-full {
+            height: 350px;
+        }
+        
+        .temperature-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .temperature-value {
+            font-size: 32px;
+            color: #00ffff;
+            font-weight: bold;
+        }
+        
+        .temp-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #00ffff;
+            background: rgba(0, 150, 200, 0.3);
+            color: #00ffff;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .temp-btn:hover {
+            background: rgba(0, 255, 255, 0.3);
+        }
+        
+        .light-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .light-slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .light-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00ffff;
+            cursor: pointer;
+        }
+        
+        .progress-container {
+            margin: 10px 0;
+        }
+        
+        .progress-bar {
+            height: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #00ff00);
+            transition: width 0.5s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: #000;
+            font-weight: bold;
+        }
+        
+        .status-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            background: rgba(0, 200, 100, 0.9);
+            color: #fff;
+            font-size: 14px;
+            z-index: 1000;
+            animation: slideIn 0.3s;
+        }
+        
+        .status-message.error {
+            background: rgba(200, 50, 50, 0.9);
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>🏠 智能家居控制系统</h1>
+                <div class="subtitle">基于物联网技术的家庭设备管理与监控平台</div>
+            </div>
+            
+            <div class="main-content">
+                <div class="left-panel">
+                    <div class="panel">
+                        <div class="panel-title">📱 设备状态监控</div>
+                        <div v-if="loading" class="loading">加载中...</div>
+                        <div v-else>
+                            <div v-for="device in devices" :key="device.deviceId" 
+                                 class="device-card" 
+                                 :class="device.status">
+                                <div class="device-name">{{ device.name }}</div>
+                                <div class="device-type">{{ device.deviceType }} | {{ device.brand }}</div>
+                                <span class="device-status" :class="device.status">
+                                    {{ device.status === 'online' ? '在线' : '离线' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="panel" style="margin-top: 20px;">
+                        <div class="panel-title">📊 能耗占比</div>
+                        <div id="energyChart" class="chart-container"></div>
+                    </div>
+                </div>
+                
+                <div class="center-panel">
+                    <div class="panel control-panel">
+                        <div class="panel-title">🎮 设备控制中心</div>
+                        
+                        <div class="control-section">
+                            <h3>❄️ 空调控制 (ac001)</h3>
+                            <div class="temperature-control">
+                                <button class="temp-btn" @click="adjustTemperature(-1)">-</button>
+                                <span class="temperature-value">{{ temperature }}°C</span>
+                                <button class="temp-btn" @click="adjustTemperature(1)">+</button>
+                            </div>
+                            <div class="control-buttons">
+                                <button class="control-btn" @click="controlDevice('ac001', 'power', 'on')">开机</button>
+                                <button class="control-btn" @click="controlDevice('ac001', 'power', 'off')">关机</button>
+                                <button class="control-btn" @click="controlDevice('ac001', 'mode', 'cool')">制冷</button>
+                                <button class="control-btn" @click="controlDevice('ac001', 'mode', 'heat')">制热</button>
+                                <button class="control-btn" @click="controlDevice('ac001', 'fan', 'auto')">自动风</button>
+                            </div>
+                        </div>
+                        
+                        <div class="control-section">
+                            <h3>🧊 冰箱控制 (fr001)</h3>
+                            <div class="control-buttons">
+                                <button class="control-btn" @click="controlDevice('fr001', 'power', 'on')">开机</button>
+                                <button class="control-btn" @click="controlDevice('fr001', 'power', 'off')">关机</button>
+                                <button class="control-btn" @click="controlDevice('fr001', 'mode', 'normal')">常温</button>
+                                <button class="control-btn" @click="controlDevice('fr001', 'mode', 'freeze')">冷冻</button>
+                                <button class="control-btn" @click="controlDevice('fr001', 'mode', 'cool')">冷藏</button>
+                            </div>
+                        </div>
+                        
+                        <div class="control-section">
+                            <h3>🧺 洗衣机控制 (wa001)</h3>
+                            <div class="progress-container">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" :style="{ width: washerProgress + '%' }">
+                                        {{ washerProgress }}%
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="control-buttons">
+                                <button class="control-btn" @click="controlDevice('wa001', 'power', 'on')">开机</button>
+                                <button class="control-btn" @click="controlDevice('wa001', 'start', 'true')">开始洗衣</button>
+                                <button class="control-btn danger" @click="controlDevice('wa001', 'stop', 'true')">停止</button>
+                                <button class="control-btn" @click="controlDevice('wa001', 'mode', 'standard')">标准洗</button>
+                                <button class="control-btn" @click="controlDevice('wa001', 'mode', 'quick')">快洗</button>
+                            </div>
+                        </div>
+                        
+                        <div class="control-section">
+                            <h3>💡 灯光控制 (li001)</h3>
+                            <div class="light-control">
+                                <span>亮度:</span>
+                                <input type="range" class="light-slider" 
+                                       min="0" max="100" 
+                                       v-model="lightBrightness"
+                                       @change="controlDevice('li001', 'brightness', lightBrightness)">
+                                <span>{{ lightBrightness }}%</span>
+                            </div>
+                            <div class="control-buttons" style="margin-top: 10px;">
+                                <button class="control-btn" @click="controlDevice('li001', 'power', 'on')">开灯</button>
+                                <button class="control-btn" @click="controlDevice('li001', 'power', 'off')">关灯</button>
+                                <button class="control-btn" @click="controlDevice('li001', 'color', 'warm')">暖光</button>
+                                <button class="control-btn" @click="controlDevice('li001', 'color', 'cool')">冷光</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="right-panel">
+                    <div class="panel">
+                        <div class="panel-title">📈 使用时长统计(近7天)</div>
+                        <div id="usageChart" class="chart-container chart-full"></div>
+                    </div>
+                    
+                    <div class="panel" style="margin-top: 20px;">
+                        <div class="panel-title">🔔 控制记录</div>
+                        <div v-for="record in recentRecords" :key="record.id" 
+                             style="padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 12px;">
+                            <span style="color: #00ffff;">{{ record.deviceId }}</span> - 
+                            <span>{{ record.command }}</span>
+                            <span :style="{ color: record.status === 'success' ? '#00ff00' : '#ffaa00' }">
+                                ({{ record.status }})
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div v-if="statusMessage" class="status-message" :class="{ error: isError }">
+            {{ statusMessage }}
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted, nextTick } = Vue;
+        
+        createApp({
+            setup() {
+                const devices = ref([]);
+                const loading = ref(true);
+                const temperature = ref(24);
+                const lightBrightness = ref(50);
+                const washerProgress = ref(0);
+                const statusMessage = ref('');
+                const isError = ref(false);
+                const recentRecords = ref([]);
+                
+                let usageChart = null;
+                let energyChart = null;
+                
+                const API_BASE = 'http://localhost:8080/api';
+                
+                const showMessage = (msg, error = false) => {
+                    statusMessage.value = msg;
+                    isError.value = error;
+                    setTimeout(() => {
+                        statusMessage.value = '';
+                    }, 3000);
+                };
+                
+                const loadDevices = async () => {
+                    try {
+                        const res = await axios.get(`${API_BASE}/device/list`);
+                        if (res.data.code === 200) {
+                            devices.value = res.data.data;
+                        }
+                    } catch (e) {
+                        console.error('加载设备失败:', e);
+                    }
+                };
+                
+                const loadControlHistory = async () => {
+                    try {
+                        const allRecords = [];
+                        for (const device of devices.value) {
+                            const res = await axios.get(`${API_BASE}/control/history/${device.deviceId}`);
+                            if (res.data.code === 200 && res.data.data) {
+                                allRecords.push(...res.data.data);
+                            }
+                        }
+                        recentRecords.value = allRecords.slice(0, 10);
+                    } catch (e) {
+                        console.error('加载控制记录失败:', e);
+                    }
+                };
+                
+                const controlDevice = async (deviceId, command, params) => {
+                    try {
+                        const res = await axios.post(`${API_BASE}/control/send`, {
+                            deviceId,
+                            command,
+                            params: String(params)
+                        });
+                        if (res.data.code === 200) {
+                            showMessage(`指令发送成功: ${command}`);
+                            
+                            if (deviceId === 'wa001' && command === 'start') {
+                                startWasherProgress();
+                            }
+                            if (deviceId === 'li001' && command === 'brightness') {
+                                lightBrightness.value = parseInt(params);
+                            }
+                            
+                            loadControlHistory();
+                        } else {
+                            showMessage(res.data.message || '指令发送失败', true);
+                        }
+                    } catch (e) {
+                        showMessage('网络错误: ' + e.message, true);
+                    }
+                };
+                
+                const adjustTemperature = (delta) => {
+                    const newTemp = temperature.value + delta;
+                    if (newTemp >= 16 && newTemp <= 30) {
+                        temperature.value = newTemp;
+                        controlDevice('ac001', 'temperature', newTemp);
+                    }
+                };
+                
+                const startWasherProgress = () => {
+                    washerProgress.value = 0;
+                    const interval = setInterval(() => {
+                        washerProgress.value += Math.random() * 10;
+                        if (washerProgress.value >= 100) {
+                            washerProgress.value = 100;
+                            clearInterval(interval);
+                        }
+                    }, 1000);
+                };
+                
+                const initCharts = async () => {
+                    await nextTick();
+                    
+                    usageChart = echarts.init(document.getElementById('usageChart'));
+                    const usageData = await axios.get(`${API_BASE}/dataview/usage/last7days`);
+                    
+                    if (usageData.data.code === 200) {
+                        const data = usageData.data.data;
+                        usageChart.setOption({
+                            tooltip: { trigger: 'axis' },
+                            legend: { data: ['空调', '冰箱', '洗衣机', '灯光'], textStyle: { color: '#fff' } },
+                            xAxis: { 
+                                type: 'category', 
+                                data: data.categories,
+                                axisLabel: { color: '#fff' }
+                            },
+                            yAxis: { 
+                                type: 'value',
+                                axisLabel: { color: '#fff' },
+                                name: '小时'
+                            },
+                            series: [
+                                { name: '空调', type: 'bar', data: data.ac001, itemStyle: { color: '#5470c6' } },
+                                { name: '冰箱', type: 'bar', data: data.fr001, itemStyle: { color: '#91cc75' } },
+                                { name: '洗衣机', type: 'bar', data: data.wa001, itemStyle: { color: '#fac858' } },
+                                { name: '灯光', type: 'bar', data: data.li001, itemStyle: { color: '#ee6666' } }
+                            ],
+                            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true }
+                        });
+                    }
+                    
+                    energyChart = echarts.init(document.getElementById('energyChart'));
+                    const energyData = await axios.get(`${API_BASE}/dataview/energy/ratio`);
+                    
+                    if (energyData.data.code === 200) {
+                        const data = energyData.data.data;
+                        energyChart.setOption({
+                            tooltip: { trigger: 'item', formatter: '{b}: {c}%' },
+                            series: [{
+                                type: 'pie',
+                                radius: ['40%', '70%'],
+                                data: [
+                                    { value: data.ac001, name: '空调' },
+                                    { value: data.fr001, name: '冰箱' },
+                                    { value: data.wa001, name: '洗衣机' },
+                                    { value: data.li001, name: '灯光' }
+                                ],
+                                label: { color: '#fff' },
+                                itemStyle: {
+                                    color: (params) => {
+                                        const colors = ['#5470c6', '#91cc75', '#fac858', '#ee6666'];
+                                        return colors[params.dataIndex];
+                                    }
+                                }
+                            }]
+                        });
+                    }
+                };
+                
+                onMounted(async () => {
+                    await loadDevices();
+                    loading.value = false;
+                    await loadControlHistory();
+                    await initCharts();
+                    
+                    setInterval(() => {
+                        loadDevices();
+                    }, 5000);
+                });
+                
+                return {
+                    devices,
+                    loading,
+                    temperature,
+                    lightBrightness,
+                    washerProgress,
+                    statusMessage,
+                    isError,
+                    recentRecords,
+                    controlDevice,
+                    adjustTemperature
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
